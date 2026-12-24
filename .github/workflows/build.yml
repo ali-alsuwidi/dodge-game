@@ -8,13 +8,19 @@ jobs:
       - name: Install system packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip python3-venv autoconf libtool pkg-config zlib1g-dev libncurses-dev libtinfo6 cmake libffi-dev libssl-dev
+          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip python3-venv autoconf libtool pkg-config zlib1g-dev libncurses-dev libtinfo6 cmake libffi-dev libssl-dev libjpeg-dev libpng-dev libsqlite3-dev
       - name: Build APK with Buildozer
         run: |
           python3 -m venv venv
           source venv/bin/activate
-          pip install --upgrade pip setuptools wheel cython buildozer
-          yes | buildozer -v android debug
+          pip install --upgrade pip setuptools wheel
+          pip install cython==0.29.33 buildozer
+          set -o pipefail
+          buildozer -v android debug 2>&1 | tee build.log
+      - name: Show error summary on failure
+        if: failure()
+        run: |
+          grep -nE "Error|ERROR|Exception|No module|not found|failed" build.log | tail -n 30 || true
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
